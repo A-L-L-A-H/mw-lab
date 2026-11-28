@@ -1,6 +1,6 @@
 # mw-lab — Sovereign Git server and artifact forge.
 
-**Repository:** [`A-L-L-A-H/mw-lab`](https://github.com/A-L-L-A-H/mw-lab) · **Stack:** Go 1.24 · Echo · SQLite
+**Repository:** `mw-lab` (canonical local forge; GitHub is mirror-only) · **Stack:** Go 1.24 · Echo · SQLite
 
 ## What it does
 
@@ -26,9 +26,11 @@ CGO_ENABLED=0 go test ./...
 - **Plan reader:** set `MW_LAB_PLAN_DIR` to a workspace `.plan` directory (default `../.plan`); browse plans at `/` (Plans tab) or via `GET /api/plans`
 
 ```bash
-docker build -t mw-lab .
-docker run -p 8090:8090 -v mw-lab-data:/data mw-lab
+docker build -t mw-lab:local -f mw-lab/Dockerfile ..
+docker run --rm --name mw-lab -p 8090:8090 -v mw-lab-data:/data mw-lab:local
 ```
+
+The container runs as the unprivileged `mwlab` user. Keep `/data` persistent; it contains bare repositories, SQLite state, LFS objects, CI workspaces, and audit records. The image healthcheck probes `/health` on port 8090.
 
 ## Notes
 

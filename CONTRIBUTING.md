@@ -4,11 +4,12 @@ Thank you for considering contributing to this MoonWitness repository!
 
 ## Quick Start
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Make your changes
-4. Run verification: `./mw-ws.sh test mw-lab` (or the repo-specific test command)
-5. Submit a pull request
+1. Clone from the canonical local `mw-lab` forge.
+2. Work on `dev` or a scoped feature branch; `main` is promotion-only.
+3. Run verification: `go build ./...` and `go test ./...`.
+4. Create one atomic Conventional Commit for the owned files.
+5. Push non-force to the canonical forge; local CI must pass before fast-forward promotion.
+6. GitHub receives the promoted `main` ref as an outbound mirror only.
 
 ## Commit Convention
 
@@ -27,7 +28,7 @@ All changes must pass the repository's verification commands (see README.md Quic
 
 ## Reporting Issues
 
-Use the GitHub issue tracker. Include:
+Report issues through the local mw-lab forge or the workspace task ledger. GitHub is a read-only mirror during migration. Include:
 - Steps to reproduce
 - Expected vs actual behavior
 - Environment details

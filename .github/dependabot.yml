@@ -1,4 +1,4 @@
-version: 2
+﻿version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -12,24 +12,6 @@ updates:
         patterns: ["*"]
         update-types: [major, minor, patch]
   - package-ecosystem: gomod
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    labels: [dependencies]
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    labels: [dependencies]
-  - package-ecosystem: cargo
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    labels: [dependencies]
-  - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly

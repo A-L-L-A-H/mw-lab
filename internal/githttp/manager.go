@@ -251,16 +251,16 @@ func (m *Manager) InitBareRepo(ctx context.Context, owner, repoName, defaultBran
 		return repoPath, nil
 	}
 
-	if _, err := runGit(ctx, "", "init", "--bare", "--initial-branch="+branchName, repoPath); err != nil {
-		if _, fallbackErr := runGit(ctx, "", "init", "--bare", repoPath); fallbackErr != nil {
+	if _, err := RunGit(ctx, "", "init", "--bare", "--initial-branch="+branchName, repoPath); err != nil {
+		if _, fallbackErr := RunGit(ctx, "", "init", "--bare", repoPath); fallbackErr != nil {
 			return "", fmt.Errorf("git init --bare failed: %w", err)
 		}
-		_, _ = runGit(ctx, repoPath, "symbolic-ref", "HEAD", "refs/heads/"+branchName)
+		_, _ = RunGit(ctx, repoPath, "symbolic-ref", "HEAD", "refs/heads/"+branchName)
 	}
-	if _, err := runGit(ctx, repoPath, "config", "http.receivepack", "true"); err != nil {
+	if _, err := RunGit(ctx, repoPath, "config", "http.receivepack", "true"); err != nil {
 		return "", fmt.Errorf("enable http.receivepack: %w", err)
 	}
-	if _, err := runGit(ctx, repoPath, "config", "http.uploadpack", "true"); err != nil {
+	if _, err := RunGit(ctx, repoPath, "config", "http.uploadpack", "true"); err != nil {
 		return "", fmt.Errorf("enable http.uploadpack: %w", err)
 	}
 	return repoPath, nil
@@ -283,7 +283,7 @@ func (m *Manager) ListBranches(ctx context.Context, owner, repoName string) ([]B
 		return nil, err
 	}
 	defaultBranch := m.detectHeadBranch(ctx, repoPath)
-	rawOut, err := runGit(ctx, repoPath,
+	rawOut, err := RunGit(ctx, repoPath,
 		"for-each-ref",
 		"--sort=-committerdate",
 		"--format=%(refname:short)%1f%(objectname)%1f%(committerdate:iso-strict)%1f%(subject)",
@@ -329,7 +329,7 @@ func (m *Manager) ListCommits(ctx context.Context, owner, repoName, revision str
 		return []CommitInfo{}, nil
 	}
 
-	rawOut, err := runGit(ctx, repoPath,
+	rawOut, err := RunGit(ctx, repoPath,
 		"log",
 		fmt.Sprintf("-n%d", limit),
 		"--format=%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%P%x1f%s%x1e",
@@ -387,7 +387,7 @@ func (m *Manager) ListTree(ctx context.Context, owner, repoName, revision, subPa
 	treeSpec := targetRev
 	if cleanSubPath != "" {
 		treeSpec = targetRev + ":" + cleanSubPath
-		objTypeBytes, typeErr := runGit(ctx, repoPath, "cat-file", "-t", treeSpec)
+		objTypeBytes, typeErr := RunGit(ctx, repoPath, "cat-file", "-t", treeSpec)
 		if typeErr != nil {
 			return nil, fmt.Errorf("%w: path %q not found", ErrInvalidPath, cleanSubPath)
 		}
@@ -396,7 +396,7 @@ func (m *Manager) ListTree(ctx context.Context, owner, repoName, revision, subPa
 		}
 	}
 
-	rawOut, err := runGit(ctx, repoPath, "ls-tree", "-l", treeSpec)
+	rawOut, err := RunGit(ctx, repoPath, "ls-tree", "-l", treeSpec)
 	if err != nil {
 		return nil, fmt.Errorf("git ls-tree failed: %w", err)
 	}
@@ -466,7 +466,7 @@ func (m *Manager) ReadBlob(ctx context.Context, owner, repoName, revision, fileP
 	}
 
 	blobSpec := targetRev + ":" + cleanFilePath
-	objTypeBytes, err := runGit(ctx, repoPath, "cat-file", "-t", blobSpec)
+	objTypeBytes, err := RunGit(ctx, repoPath, "cat-file", "-t", blobSpec)
 	if err != nil {
 		return nil, fmt.Errorf("%w: blob %q not found", ErrInvalidPath, cleanFilePath)
 	}
@@ -474,7 +474,7 @@ func (m *Manager) ReadBlob(ctx context.Context, owner, repoName, revision, fileP
 		return nil, fmt.Errorf("%w: %q is not a file", ErrInvalidPath, cleanFilePath)
 	}
 
-	sizeBytes, err := runGit(ctx, repoPath, "cat-file", "-s", blobSpec)
+	sizeBytes, err := RunGit(ctx, repoPath, "cat-file", "-s", blobSpec)
 	if err != nil {
 		return nil, fmt.Errorf("read blob size: %w", err)
 	}
@@ -486,7 +486,7 @@ func (m *Manager) ReadBlob(ctx context.Context, owner, repoName, revision, fileP
 		return nil, fmt.Errorf("%w: %d > %d bytes", ErrBlobTooLarge, blobSize, maxBytes)
 	}
 
-	rawBlob, err := runGit(ctx, repoPath, "cat-file", "-p", blobSpec)
+	rawBlob, err := RunGit(ctx, repoPath, "cat-file", "-p", blobSpec)
 	if err != nil {
 		return nil, fmt.Errorf("read blob content: %w", err)
 	}
@@ -520,7 +520,7 @@ func (m *Manager) SyncMirror(ctx context.Context, owner, repoName, upstreamURL s
 		return nil, err
 	}
 
-	_, fetchErr := runGit(ctx, repoPath,
+	_, fetchErr := RunGit(ctx, repoPath,
 		"fetch",
 		"--prune",
 		upstreamURL,
@@ -560,7 +560,7 @@ func (m *Manager) SyncMirror(ctx context.Context, owner, repoName, upstreamURL s
 }
 
 func (m *Manager) SnapshotRefs(ctx context.Context, repoPath string) (map[string]string, error) {
-	rawOut, err := runGit(ctx, repoPath, "for-each-ref", "--format=%(refname)%1f%(objectname)", "refs/heads", "refs/tags")
+	rawOut, err := RunGit(ctx, repoPath, "for-each-ref", "--format=%(refname)%1f%(objectname)", "refs/heads", "refs/tags")
 	if err != nil {
 		return nil, fmt.Errorf("snapshot git refs: %w", err)
 	}
@@ -593,7 +593,7 @@ func (m *Manager) requireRepoPath(owner, repoName string) (string, error) {
 }
 
 func (m *Manager) detectHeadBranch(ctx context.Context, repoPath string) string {
-	rawOut, err := runGit(ctx, repoPath, "symbolic-ref", "--short", "HEAD")
+	rawOut, err := RunGit(ctx, repoPath, "symbolic-ref", "--short", "HEAD")
 	if err != nil {
 		return ""
 	}
@@ -619,7 +619,7 @@ func (m *Manager) alignHeadToExistingBranch(ctx context.Context, repoPath string
 			}
 		}
 	}
-	_, _ = runGit(ctx, repoPath, "symbolic-ref", "HEAD", "refs/heads/"+preferred)
+	_, _ = RunGit(ctx, repoPath, "symbolic-ref", "HEAD", "refs/heads/"+preferred)
 }
 
 func (m *Manager) resolveRevision(ctx context.Context, repoPath, revision string) (string, error) {
@@ -628,23 +628,25 @@ func (m *Manager) resolveRevision(ctx context.Context, repoPath, revision string
 		return "", err
 	}
 	if trimmed != "" {
-		resolved, err := runGit(ctx, repoPath, "rev-parse", "--verify", trimmed+"^{commit}")
+		resolved, err := RunGit(ctx, repoPath, "rev-parse", "--verify", trimmed+"^{commit}")
 		if err != nil {
 			return "", fmt.Errorf("%w: %s", ErrInvalidRef, trimmed)
 		}
 		return strings.TrimSpace(string(resolved)), nil
 	}
-	if resolved, err := runGit(ctx, repoPath, "rev-parse", "--verify", "HEAD^{commit}"); err == nil {
+	if resolved, err := RunGit(ctx, repoPath, "rev-parse", "--verify", "HEAD^{commit}"); err == nil {
 		return strings.TrimSpace(string(resolved)), nil
 	}
-	rawRefs, err := runGit(ctx, repoPath, "for-each-ref", "--count=1", "--format=%(objectname)", "refs/heads")
+	rawRefs, err := RunGit(ctx, repoPath, "for-each-ref", "--count=1", "--format=%(objectname)", "refs/heads")
 	if err != nil {
 		return "", nil
 	}
 	return strings.TrimSpace(string(rawRefs)), nil
 }
 
-func runGit(ctx context.Context, gitDir string, args ...string) ([]byte, error) {
+// RunGit executes a git command in the specified git directory (or bare repo path).
+// It's exported so other packages (e.g., workspace) can reuse git operations.
+func RunGit(ctx context.Context, gitDir string, args ...string) ([]byte, error) {
 	cmdArgs := make([]string, 0, len(args)+2)
 	if gitDir != "" {
 		cmdArgs = append(cmdArgs, "--git-dir="+gitDir)

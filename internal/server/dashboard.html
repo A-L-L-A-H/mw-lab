@@ -130,6 +130,7 @@
   <div class="tab-bar">
     <button class="tab-btn active" type="button" id="tab-plans" onclick="switchTab('plans')">Plans</button>
     <button class="tab-btn" type="button" id="tab-forge" onclick="switchTab('forge')">Forge</button>
+    <button class="tab-btn" type="button" id="tab-workspace" onclick="switchTab('workspace')">Workspace</button>
   </div>
 
   <main class="plans" id="panel-plans">
@@ -146,6 +147,87 @@
         <span class="badge" id="plan-detail-source">—</span>
       </div>
       <div id="plan-detail-body" class="empty">Select a plan to inspect waves and micro-tasks.</div>
+    </section>
+  </main>
+
+  <main class="hidden" id="panel-workspace">
+    <section class="card">
+      <div class="card-head">
+        <h2>Workspace Summary</h2>
+        <button class="secondary" type="button" onclick="refreshWorkspace()">Refresh</button>
+      </div>
+      <div class="grid-form" id="summary-cards" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">TOTAL</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--acid);" id="stat-total">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">CLEAN</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--acid);" id="stat-clean">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">DIRTY</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--amber);" id="stat-dirty">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">MISSING</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--crimson);" id="stat-missing">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">MISMATCH</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--cyan);" id="stat-mismatch">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">ORPHAN</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--muted);" id="stat-orphan">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Repositories</h2>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <input type="text" id="ws-filter" placeholder="Filter: repo, profile, status, branch..." style="width: 280px;" oninput="renderWorkspaceTable()">
+          <select id="ws-status-filter" onchange="renderWorkspaceTable()" style="padding: 8px 10px; background: var(--bg); color: var(--ink); border: 2px solid var(--border);">
+            <option value="">All Status</option>
+            <option value="clean">Clean</option>
+            <option value="dirty">Dirty</option>
+            <option value="missing">Missing</option>
+            <option value="mismatch">Mismatch</option>
+            <option value="orphan">Orphan</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table id="ws-table" style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <thead>
+            <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Repo</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Profile</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Status</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Branch</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Dirty Count</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Remote Match</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ws-tbody">
+          </tbody>
+        </table>
+      </div>
+      <div id="ws-empty" class="empty" style="display: none;">No repositories found.</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Bulk Actions</h2>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="bulkSyncMissing()">Sync All Missing</button>
+        <button type="button" class="secondary" onclick="bulkDriftCheck()">Drift Check All</button>
+        <button type="button" class="secondary" onclick="openAllInForge()">Open All in Forge</button>
+      </div>
     </section>
   </main>
 
@@ -193,6 +275,87 @@
     </section>
   </main>
 
+  <main class="hidden" id="panel-workspace">
+    <section class="card">
+      <div class="card-head">
+        <h2>Workspace Summary</h2>
+        <button class="secondary" type="button" onclick="refreshWorkspace()">Refresh</button>
+      </div>
+      <div class="grid-form" id="summary-cards" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">TOTAL</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--acid);" id="stat-total">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">CLEAN</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--acid);" id="stat-clean">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">DIRTY</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--amber);" id="stat-dirty">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">MISSING</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--crimson);" id="stat-missing">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">MISMATCH</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--cyan);" id="stat-mismatch">0</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div class="muted">ORPHAN</div>
+          <div style="font-size: 28px; font-weight: 900; color: var(--muted);" id="stat-orphan">0</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Repositories</h2>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <input type="text" id="ws-filter" placeholder="Filter: repo, profile, status, branch..." style="width: 280px;" oninput="renderWorkspaceTable()">
+          <select id="ws-status-filter" onchange="renderWorkspaceTable()" style="padding: 8px 10px; background: var(--bg); color: var(--ink); border: 2px solid var(--border);">
+            <option value="">All Status</option>
+            <option value="clean">Clean</option>
+            <option value="dirty">Dirty</option>
+            <option value="missing">Missing</option>
+            <option value="mismatch">Mismatch</option>
+            <option value="orphan">Orphan</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <table id="ws-table" style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <thead>
+            <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Repo</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Profile</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Status</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Branch</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Dirty Count</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Remote Match</th>
+              <th style="padding: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acid);">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ws-tbody">
+          </tbody>
+        </table>
+      </div>
+      <div id="ws-empty" class="empty" style="display: none;">No repositories found.</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Bulk Actions</h2>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="bulkSyncMissing()">Sync All Missing</button>
+        <button type="button" class="secondary" onclick="bulkDriftCheck()">Drift Check All</button>
+        <button type="button" class="secondary" onclick="openAllInForge()">Open All in Forge</button>
+      </div>
+    </section>
+  </main>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -230,8 +393,10 @@
       activeTab = name;
       document.getElementById("panel-plans").classList.toggle("hidden", name !== "plans");
       document.getElementById("panel-forge").classList.toggle("hidden", name !== "forge");
+      document.getElementById("panel-workspace").classList.toggle("hidden", name !== "workspace");
       document.getElementById("tab-plans").classList.toggle("active", name === "plans");
       document.getElementById("tab-forge").classList.toggle("active", name === "forge");
+      document.getElementById("tab-workspace").classList.toggle("active", name === "workspace");
       if (name === "plans") {
         refreshPlans();
         if (!plansTimer) plansTimer = setInterval(refreshPlans, 30000);
@@ -240,6 +405,7 @@
         plansTimer = null;
       }
       if (name === "forge") refreshAll();
+      if (name === "workspace") refreshWorkspace();
     }
 
     async function refreshPlans() {
@@ -509,6 +675,193 @@
       } catch (err) {
         notify("ERR: " + err.message);
       }
+    }
+
+    // ===== WORKSPACE TAB =====
+    // Tolerate both contract shapes proposed on the board:
+    //   A) { owner, name, profile, status, branch, dirtyCount, remoteMatch }
+    //   B) { repo: "owner/name", profile, status, branch, dirtyCount, remoteUrl, manifestRemote }
+    const WORKSPACE_STATUSES = ["clean", "dirty", "missing", "mismatch", "orphan"];
+
+    function normalizeWorkspaceRepos(repos) {
+      return (repos || []).map((raw) => {
+        const rawStatus = String(raw.status || "").toLowerCase();
+        const status = WORKSPACE_STATUSES.includes(rawStatus) ? rawStatus : "orphan";
+        const repo = raw.repo || (raw.owner && raw.name ? `${raw.owner}/${raw.name}` : (raw.path || "unknown"));
+        const parts = repo.split("/");
+        const owner = raw.owner || (parts.length > 1 ? parts.shift() : "");
+        const name = raw.name || parts.join("/") || repo;
+        const remoteMatch = typeof raw.remoteMatch === "boolean"
+          ? raw.remoteMatch
+          : (status === "clean" || status === "dirty");
+        return {
+          ...raw,
+          repo,
+          owner,
+          name,
+          profile: raw.profile || "—",
+          status,
+          branch: raw.branch || "—",
+          dirtyCount: Number(raw.dirtyCount || 0),
+          remoteMatch,
+        };
+      });
+    }
+
+    async function refreshWorkspace() {
+      try {
+        const reply = await fetchJSON("/api/workspace");
+        workspaceData = normalizeWorkspaceRepos(reply.repos || []);
+        updateSummaryCards(workspaceData);
+        renderWorkspaceTable();
+      } catch (err) {
+        notify("WORKSPACE ERR: " + err.message);
+      }
+    }
+
+    function updateSummaryCards(data) {
+      const stats = { total: 0, clean: 0, dirty: 0, missing: 0, mismatch: 0, orphan: 0 };
+      for (const repo of data) {
+        stats.total++;
+        stats[repo.status]++;
+      }
+      document.getElementById("stat-total").textContent = stats.total;
+      document.getElementById("stat-clean").textContent = stats.clean;
+      document.getElementById("stat-dirty").textContent = stats.dirty;
+      document.getElementById("stat-missing").textContent = stats.missing;
+      document.getElementById("stat-mismatch").textContent = stats.mismatch;
+      document.getElementById("stat-orphan").textContent = stats.orphan;
+    }
+
+    function getStatusColor(status) {
+      const colors = {
+        clean: "var(--acid)",
+        dirty: "var(--amber)",
+        missing: "var(--crimson)",
+        mismatch: "var(--cyan)",
+        orphan: "var(--muted)"
+      };
+      return colors[status] || "var(--ink)";
+    }
+
+    function renderWorkspaceTable() {
+      const filter = document.getElementById("ws-filter").value.toLowerCase();
+      const statusFilter = document.getElementById("ws-status-filter").value;
+      const tbody = document.getElementById("ws-tbody");
+      const emptyEl = document.getElementById("ws-empty");
+
+      const filtered = workspaceData.filter((repo) => {
+        const matchesFilter = !filter ||
+          repo.repo.toLowerCase().includes(filter) ||
+          repo.profile.toLowerCase().includes(filter) ||
+          repo.status.toLowerCase().includes(filter) ||
+          repo.branch.toLowerCase().includes(filter);
+        const matchesStatus = !statusFilter || repo.status === statusFilter;
+        return matchesFilter && matchesStatus;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = "";
+        emptyEl.style.display = "block";
+        return;
+      }
+      emptyEl.style.display = "none";
+
+      tbody.innerHTML = filtered.map((repo) => {
+        const statusColor = getStatusColor(repo.status);
+        const remoteMatch = repo.remoteMatch ? "✓ Match" : "✗ Drift";
+        const remoteMatchColor = repo.remoteMatch ? "var(--acid)" : "var(--crimson)";
+        return `
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 10px;"><span class="repo-title" onclick="inspectRepo('${escapeHTML(repo.owner)}','${escapeHTML(repo.name)}')">${escapeHTML(repo.owner)}/${escapeHTML(repo.name)}</span></td>
+            <td style="padding: 10px;">${escapeHTML(repo.profile)}</td>
+            <td style="padding: 10px;"><span style="color: ${statusColor}; font-weight: 800; text-transform: uppercase;">${escapeHTML(repo.status)}</span></td>
+            <td style="padding: 10px;"><span class="badge">${escapeHTML(repo.branch)}</span></td>
+            <td style="padding: 10px;">${repo.dirtyCount}</td>
+            <td style="padding: 10px; color: ${remoteMatchColor};">${remoteMatch}</td>
+            <td style="padding: 10px;">
+              <div class="actions">
+                ${repo.status === "missing" ? `<button class="secondary" type="button" onclick="syncRepo('${escapeHTML(repo.owner)}','${escapeHTML(repo.name)}')">Sync</button>` : ""}
+                <button class="secondary" type="button" onclick="driftCheck('${escapeHTML(repo.owner)}','${escapeHTML(repo.name)}')">Drift</button>
+                <button type="button" onclick="openInForge('${escapeHTML(repo.owner)}','${escapeHTML(repo.name)}')">Forge</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    async function syncRepo(owner, name) {
+      try {
+        const outcome = await fetchJSON(`/api/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/mirror`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        notify(`Synced ${outcome.branchCount} branch(es)`);
+        refreshWorkspace();
+      } catch (err) {
+        notify("SYNC ERR: " + err.message);
+      }
+    }
+
+    async function driftCheck(owner, name) {
+      try {
+        const outcome = await fetchJSON(`/api/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/drift`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        notify(`Drift check: ${outcome.dirtyFiles} dirty, ${outcome.missingFiles} missing`);
+        refreshWorkspace();
+      } catch (err) {
+        // Contract B has no per-repo drift endpoint; fall back to a full refresh
+        // so the status cards and table stay truthful instead of going stale.
+        refreshWorkspace();
+        notify("DRIFT ERR: " + err.message);
+      }
+    }
+
+    function openInForge(owner, name) {
+      switchTab("forge");
+      setTimeout(() => inspectRepo(owner, name), 100);
+    }
+
+    async function bulkSyncMissing() {
+      const missing = workspaceData.filter((r) => r.status === "missing");
+      if (!missing.length) { notify("No missing repos to sync"); return; }
+      for (const repo of missing) {
+        try {
+          await fetchJSON(`/api/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/mirror`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+          });
+        } catch (err) {
+          notify(`Failed ${repo.owner}/${repo.name}: ${err.message}`);
+        }
+      }
+      notify(`Synced ${missing.length} repos`);
+      refreshWorkspace();
+    }
+
+    async function bulkDriftCheck() {
+      if (!workspaceData.length) { notify("No repos to check"); return; }
+      for (const repo of workspaceData) {
+        try {
+          await fetchJSON(`/api/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/drift`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+          });
+        } catch (err) {
+          notify(`Failed ${repo.owner}/${repo.name}: ${err.message}`);
+        }
+      }
+      notify("Drift check complete");
+      refreshWorkspace();
+    }
+
+    function openAllInForge() {
+      if (!workspaceData.length) { notify("No repos to open"); return; }
+      switchTab("forge");
+      const first = workspaceData[0];
+      setTimeout(() => inspectRepo(first.owner, first.name), 100);
     }
 
     switchTab("plans");

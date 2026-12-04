@@ -1,6 +1,6 @@
 # mw-lab — Sovereign Git server and artifact forge.
 
-**Repository:** [`A-L-L-A-H/mw-lab`](https://github.com/A-L-L-A-H/mw-lab) · **Stack:** Go 1.24 · Echo · SQLite
+**Repository:** [`A-L-L-A-H/mw-lab`](https://github.com/A-L-L-A-H/mw-lab) · **Stack:** Go 1.26.11 · Echo · SQLite
 
 ## What it does
 
@@ -32,4 +32,5 @@ docker run -p 8090:8090 -v mw-lab-data:/data mw-lab
 
 ## Notes
 
-Set MW_ECHO_URL to the actual mw-echo origin (default 4310) when proxying LFS to 9Drive. Optional RID: MW_RID_ISSUER, MW_RID_JWKS_URL, MW_RID_AUDIENCE.
+- **Workspace API:** set `MW_LAB_WORKSPACE_API_URL` to an HTTP(S) origin of a workspace API (root URL only); the dashboard hides the Workspace tab when unset or unsafe.
+

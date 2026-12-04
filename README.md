@@ -32,5 +32,5 @@ docker run -p 8090:8090 -v mw-lab-data:/data mw-lab
 
 ## Notes
 
-- **Workspace API:** set `MW_LAB_WORKSPACE_API_URL` to an HTTP(S) origin of a workspace API (root URL only); the dashboard hides the Workspace tab when unset or unsafe.
+- **Container:** published to GHCR as `ghcr.io/a-l-l-a-h/mw-lab` for amd64 and arm64, tagged with the Release Please version and `latest`.
 

@@ -22,12 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          path: mw-lab
           persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version-file: go.mod
+          go-version-file: mw-lab/go.mod
           check-latest: true
           cache: true
 
@@ -36,26 +37,30 @@ jobs:
         with:
           repository: A-L-L-A-H/mw-gdrive
           ref: d18cd74dc580d9d707e87a31025caabb43e7a1cd
-          path: ../mw-gdrive
+          path: mw-gdrive
           persist-credentials: false
 
       - name: Verify pinned mw-gdrive checkout
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C ../mw-gdrive rev-parse HEAD)" = "$MW_GDRIVE_REF"
-          test -z "$(git -C ../mw-gdrive status --porcelain)"
+          test "$(git -C mw-gdrive rev-parse HEAD)" = "$MW_GDRIVE_REF"
+          test -z "$(git -C mw-gdrive status --porcelain)"
 
       - name: gofmt
+        working-directory: mw-lab
         run: test -z "$(gofmt -l .)"
 
       - name: go vet
+        working-directory: mw-lab
         run: go vet ./...
 
       - name: go test
+        working-directory: mw-lab
         run: go test -count=1 ./...
 
       - name: go build
+        working-directory: mw-lab
         run: go build -trimpath -ldflags="-s -w" -o /tmp/mw-lab ./cmd/mw-lab
 
   release-please:

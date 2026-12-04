@@ -18,7 +18,6 @@ import (
 	"github.com/A-L-L-A-H/mw-lab/internal/lfs"
 	"github.com/A-L-L-A-H/mw-lab/internal/plan"
 	"github.com/A-L-L-A-H/mw-lab/internal/store"
-	"github.com/A-L-L-A-H/mw-lab/internal/workspace"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 )
@@ -41,8 +40,6 @@ type Config struct {
 	CIWebhookSecret string
 	CINtfyTopicURL  string
 	PlanRoot        string
-	WorkspaceManifest string
-	WorkspaceReposRoot string
 }
 
 type Server struct {
@@ -60,7 +57,6 @@ type Server struct {
 	lfsService       *lfs.Service
 	ridVerifier      *auth.RIDVerifier
 	planHandler      *plan.Handler
-	workspaceService *workspace.Service
 	cfg              Config
 }
 
@@ -181,28 +177,6 @@ func New(cfg Config, dbStore *store.Store, gitManager *githttp.Manager, dispatch
 		planHandler:      plan.NewHandler(resolvePlanRoot(cfg.PlanRoot)),
 		cfg:              cfg,
 	}
-
-	// Initialize workspace service if configured
-	manifestPath := strings.TrimSpace(cfg.WorkspaceManifest)
-	if manifestPath == "" {
-		manifestPath = strings.TrimSpace(os.Getenv("MW_WORKSPACE_MANIFEST"))
-	}
-	reposRoot := strings.TrimSpace(cfg.WorkspaceReposRoot)
-	if reposRoot == "" {
-		reposRoot = strings.TrimSpace(os.Getenv("MW_WORKSPACE_REPOS_ROOT"))
-	}
-	if manifestPath != "" && reposRoot != "" {
-		wsService, err := workspace.NewService(workspace.Config{
-			ManifestPath: manifestPath,
-			ReposRoot:    reposRoot,
-		}, gitManager)
-		if err == nil {
-			if loadErr := wsService.LoadManifest(); loadErr == nil {
-				srv.workspaceService = wsService
-			}
-		}
-	}
-
 	srv.registerRoutes()
 	return srv
 }
@@ -265,9 +239,6 @@ func (s *Server) registerRoutes() {
 
 	api.GET("/plans", s.planHandler.HandleList)
 	api.GET("/plans/:id", s.planHandler.HandleGet)
-
-	// Workspace status endpoint
-	api.GET("/workspace", s.handleWorkspaceStatus)
 
 	// Public SVG Badges & External Webhook Ingestion
 	s.echoApp.GET("/api/ci/badges/:repo", s.ciBadgesHandler.HandleBadge)
@@ -1218,20 +1189,4 @@ func toWebhookView(record store.WebhookRecord) webhookView {
 		CreatedAt:        record.CreatedAt,
 		UpdatedAt:        record.UpdatedAt,
 	}
-}
-
-func (s *Server) handleWorkspaceStatus(c echo.Context) error {
-	if s.workspaceService == nil {
-		return c.JSON(http.StatusServiceUnavailable, map[string]string{
-			"error": "workspace service not configured (set MW_WORKSPACE_MANIFEST and MW_WORKSPACE_REPOS_ROOT)",
-		})
-	}
-
-	ctx := c.Request().Context()
-	response, err := s.workspaceService.CheckAll(ctx)
-	if err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
-	}
-
-	return c.JSON(http.StatusOK, response)
 }

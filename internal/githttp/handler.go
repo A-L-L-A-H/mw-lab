@@ -120,7 +120,7 @@ func (h *Handler) HandleInfoRefs(c echo.Context) error {
 		return writeGitHTTPError(c, err)
 	}
 
-	rawRefs, err := RunGit(c.Request().Context(), "", subcommand, "--stateless-rpc", "--advertise-refs", repoPath)
+	rawRefs, err := runGit(c.Request().Context(), "", subcommand, "--stateless-rpc", "--advertise-refs", repoPath)
 	if err != nil {
 		return c.String(http.StatusInternalServerError, "git advertise-refs failed\n")
 	}

@@ -448,3 +448,140 @@ func TestTriggerCIAndPushHookDispatch(t *testing.T) {
 		t.Fatalf("expected empty runs list, got: %s", string(runsBody))
 	}
 }
+
+func TestWorkspaceAPIURLConfig(t *testing.T) {
+	tempRoot := t.TempDir()
+	labStore, err := store.Open(filepath.Join(tempRoot, "ws.db"))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer func() { _ = labStore.Close() }()
+
+	gitMgr, _ := githttp.NewManager(filepath.Join(tempRoot, "repos"), labStore, false)
+	localBackend, _ := lfs.NewLocalDiskBackend(filepath.Join(tempRoot, "lfs"))
+	lfsSvc, _ := lfs.NewService(labStore, localBackend, "", 0)
+
+	// Helper to test dashboard rendering for a given input
+	testDashboard := func(t *testing.T, name, input string, expectVisible bool, expectedOrigin string) {
+		srv := New(Config{Version: "test-ws", WorkspaceAPIURL: input}, labStore, gitMgr, nil, lfsSvc)
+		rec := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+		body := rec.Body.String()
+
+		if expectVisible {
+			if !strings.Contains(body, `class="tab-btn" id="tab-workspace"`) && !strings.Contains(body, `class="tab-btn " id="tab-workspace"`) {
+				t.Errorf("%s: expected visible tab (no hidden class), got body: %s", name, body)
+			}
+			if expectedOrigin != "" && !strings.Contains(body, expectedOrigin+"/workspace") {
+				t.Errorf("%s: expected link to %s/workspace in dashboard", name, expectedOrigin)
+			}
+			if !strings.Contains(body, "target=\"_blank\"") {
+				t.Errorf("%s: expected target=_blank in workspace link", name)
+			}
+			if !strings.Contains(body, "rel=\"noopener noreferrer\"") {
+				t.Errorf("%s: expected rel=noopener noreferrer in workspace link", name)
+			}
+			if strings.Contains(body, "__MW_WORKSPACE_API_URL__") {
+				t.Errorf("%s: dashboard should not contain placeholder after replacement", name)
+			}
+			if expectedOrigin != "" && !strings.Contains(body, `const WORKSPACE_API_URL = "`+expectedOrigin+`";`) {
+				t.Errorf("%s: dashboard script should have WORKSPACE_API_URL assigned to %q", name, expectedOrigin)
+			}
+		} else {
+			// Tab should be rendered as hidden span (not a link)
+			if strings.Contains(body, `class="tab-btn hidden" id="tab-workspace" href=`) {
+				t.Errorf("%s: tab should be hidden span, not a link; body: %s", name, body)
+			}
+			if !strings.Contains(body, `class="tab-btn hidden" id="tab-workspace" aria-hidden="true">Workspace</span>`) {
+				t.Errorf("%s: expected hidden span with aria-hidden, got body: %s", name, body)
+			}
+			// Workspace API URL in JS should be empty string
+			if !strings.Contains(body, `const WORKSPACE_API_URL = "";`) {
+				t.Errorf("%s: expected empty WORKSPACE_API_URL in script", name)
+			}
+		}
+	}
+
+	// Matrix of test cases
+	testCases := []struct {
+		name           string
+		input          string
+		expectVisible  bool
+		expectedOrigin string
+	}{
+		// 1. Empty -> hidden
+		{"empty", "", false, ""},
+		// 2. Unsafe schemes
+		{"javascript scheme", "javascript:alert(1)", false, ""},
+		{"data scheme", "data:text/html,<script>alert(1)</script>", false, ""},
+		{"vbscript scheme", "vbscript:msgbox(1)", false, ""},
+		{"file scheme", "file:///etc/passwd", false, ""},
+		{"ftp scheme", "ftp://example.com", false, ""},
+		// 3. Credentials in URL
+		{"credentials", "http://user:pass@127.0.0.1:3000", false, ""},
+		{"credentials with path", "http://user:pass@127.0.0.1:3000/path", false, ""},
+		// 4. Query string
+		{"query string", "http://127.0.0.1:3000?foo=bar", false, ""},
+		{"query with fragment", "http://127.0.0.1:3000?foo=bar#anchor", false, ""},
+		// 5. Fragment
+		{"fragment", "http://127.0.0.1:3000#anchor", false, ""},
+		// 6. Extra path beyond root
+		{"extra path", "http://127.0.0.1:3000/path", false, ""},
+		{"extra nested path", "http://127.0.0.1:3000/path/to/resource", false, ""},
+		{"root path only", "http://127.0.0.1:3000/", true, "http://127.0.0.1:3000"},
+		// 7. Whitespace/control characters
+		{"leading space", " http://127.0.0.1:3000", false, ""},
+		{"trailing space", "http://127.0.0.1:3000 ", false, ""},
+		{"embedded space", "http://127.0.0.1:3000 /path", false, ""},
+		{"tab char", "http://127.0.0.1:3000\t", false, ""},
+		{"newline", "http://127.0.0.1:3000\n", false, ""},
+		{"carriage return", "http://127.0.0.1:3000\r", false, ""},
+		{"null byte", "http://127.0.0.1:3000\x00", false, ""},
+		// 8. Invalid ports
+		{"port zero", "http://127.0.0.1:0", false, ""},
+		{"port too high", "http://127.0.0.1:70000", false, ""},
+		{"port non-numeric", "http://127.0.0.1:abc", false, ""},
+		{"trailing colon no port", "http://127.0.0.1:", false, ""},
+		// 9. IPv6 addresses
+		{"IPv6 loopback", "http://[::1]:3000", true, "http://[::1]:3000"},
+		{"IPv6 loopback no port", "http://[::1]", true, "http://[::1]"},
+		{"IPv6 full", "http://[2001:db8::1]:8080", true, "http://[2001:db8::1]:8080"},
+		// 10. IPv4-mapped IPv6
+		{"IPv4-mapped IPv6", "http://[::ffff:127.0.0.1]:3000", true, "http://[::ffff:127.0.0.1]:3000"},
+		{"IPv4-mapped IPv6 no port", "http://[::ffff:127.0.0.1]", true, "http://[::ffff:127.0.0.1]"},
+		// 11. Valid origins (http/https, various forms)
+		{"valid http with port", "http://127.0.0.1:3000", true, "http://127.0.0.1:3000"},
+		{"valid https with port", "https://example.com:8443", true, "https://example.com:8443"},
+		{"valid http no port", "http://example.com", true, "http://example.com"},
+		{"valid https no port", "https://example.com", true, "https://example.com"},
+		{"valid with trailing slash", "http://127.0.0.1:3000/", true, "http://127.0.0.1:3000"},
+		{"valid localhost", "http://localhost:3000", true, "http://localhost:3000"},
+		{"valid subdomain", "http://api.example.com:3000", true, "http://api.example.com:3000"},
+		{"valid multiple subdomains", "http://a.b.c.example.com", true, "http://a.b.c.example.com"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			testDashboard(t, tc.name, tc.input, tc.expectVisible, tc.expectedOrigin)
+		})
+	}
+
+	// Test that sanitizeWorkspaceAPIURL is called during server creation and affects the server config
+	t.Run("server config sanitization", func(t *testing.T) {
+		// Input with credentials should be sanitized to empty in the server config
+		srv := New(Config{Version: "test-ws", WorkspaceAPIURL: "http://user:pass@127.0.0.1:3000"}, labStore, gitMgr, nil, lfsSvc)
+		if srv.cfg.WorkspaceAPIURL != "" {
+			t.Errorf("server config WorkspaceAPIURL should be sanitized to empty, got: %q", srv.cfg.WorkspaceAPIURL)
+		}
+		// Valid input should be canonicalized
+		srv2 := New(Config{Version: "test-ws", WorkspaceAPIURL: "http://127.0.0.1:3000"}, labStore, gitMgr, nil, lfsSvc)
+		if srv2.cfg.WorkspaceAPIURL != "http://127.0.0.1:3000" {
+			t.Errorf("server config WorkspaceAPIURL should be canonicalized, got: %q", srv2.cfg.WorkspaceAPIURL)
+		}
+		// IPv4-mapped IPv6 should be canonicalized
+		srv3 := New(Config{Version: "test-ws", WorkspaceAPIURL: "http://[::ffff:127.0.0.1]:3000"}, labStore, gitMgr, nil, lfsSvc)
+		if srv3.cfg.WorkspaceAPIURL != "http://[::ffff:127.0.0.1]:3000" {
+			t.Errorf("IPv4-mapped IPv6 should be canonicalized, got: %q", srv3.cfg.WorkspaceAPIURL)
+		}
+	})
+}

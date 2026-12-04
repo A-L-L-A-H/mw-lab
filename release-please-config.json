@@ -3,6 +3,11 @@
   "release-type": "simple",
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
+  "packages": {
+    ".": {
+      "bootstrap-sha": "c1eb1283f697e0c9b60e393052627c8b3c059827"
+    }
+  },
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Bug Fixes" },

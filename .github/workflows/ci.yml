@@ -15,6 +15,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  MW_GDRIVE_REF: d18cd74dc580d9d707e87a31025caabb43e7a1cd
+
 jobs:
   commitlint:
     name: commitlint
@@ -37,77 +40,49 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          path: mw-lab
           persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version-file: go.mod
+          go-version-file: mw-lab/go.mod
           check-latest: true
           cache: true
 
-      - name: Prepare local mw-gdrive module
+      - name: Check out pinned mw-gdrive module
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: A-L-L-A-H/mw-gdrive
+          ref: d18cd74dc580d9d707e87a31025caabb43e7a1cd
+          path: mw-gdrive
+          persist-credentials: false
+
+      - name: Verify pinned mw-gdrive checkout
+        shell: bash
         run: |
-          mkdir -p ../mw-gdrive
-          cat > ../mw-gdrive/go.mod <<'EOF'
-          module github.com/A-L-L-A-H/mw-gdrive
-
-          go 1.26.11
-
-          require modernc.org/sqlite v1.34.3
-          EOF
-          cat > ../mw-gdrive/gdrive.go <<'EOF'
-          package gdrive
-
-          import (
-              "context"
-              "io"
-          )
-
-          type GDriveConfig struct {
-              ClientID     string
-              ClientSecret string
-              RefreshToken string
-              RootFolderID string
-              RootFolder   string
-              TokenURL     string
-              APIBase      string
-              UploadBase   string
-          }
-
-          type GDriveClient struct{}
-
-          func NewGDriveClient(cfg GDriveConfig) *GDriveClient {
-              return &GDriveClient{}
-          }
-
-          func (c *GDriveClient) Upload(ctx context.Context, name, mimeType string, data []byte) (string, error) {
-              return "", nil
-          }
-
-          func (c *GDriveClient) Download(ctx context.Context, fileID string) (io.ReadCloser, int64, error) {
-              return nil, 0, nil
-          }
-
-          func (c *GDriveClient) Exists(ctx context.Context, fileID string) (bool, error) {
-              return false, nil
-          }
-
-          func (c *GDriveClient) Delete(ctx context.Context, fileID string) error {
-              return nil
-          }
-          EOF
+          set -euo pipefail
+          test "$(git -C mw-gdrive rev-parse HEAD)" = "$MW_GDRIVE_REF"
+          test -z "$(git -C mw-gdrive status --porcelain)"
 
       - name: gofmt
+        working-directory: mw-lab
         run: test -z "$(gofmt -l .)"
 
       - name: go vet
+        working-directory: mw-lab
         run: go vet ./...
 
       - name: go test
+        working-directory: mw-lab
         run: go test -count=1 ./...
 
+      - name: go build
+        working-directory: mw-lab
+        run: go build -trimpath -ldflags="-s -w" -o /tmp/mw-lab ./cmd/mw-lab
+
       - name: Coverage threshold
+        working-directory: mw-lab
         run: |
           go test -coverprofile=coverage.out ./... >/dev/null
           total=$(go tool cover -func=coverage.out | tail -1 | awk '{print $3}' | tr -d '%')
@@ -120,66 +95,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          path: mw-lab
           persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version-file: go.mod
+          go-version-file: mw-lab/go.mod
           check-latest: true
           cache: true
 
-      - name: Prepare local mw-gdrive module
+      - name: Check out pinned mw-gdrive module
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: A-L-L-A-H/mw-gdrive
+          ref: d18cd74dc580d9d707e87a31025caabb43e7a1cd
+          path: mw-gdrive
+          persist-credentials: false
+
+      - name: Verify pinned mw-gdrive checkout
+        shell: bash
         run: |
-          mkdir -p ../mw-gdrive
-          cat > ../mw-gdrive/go.mod <<'EOF'
-          module github.com/A-L-L-A-H/mw-gdrive
-
-          go 1.26.11
-
-          require modernc.org/sqlite v1.34.3
-          EOF
-          cat > ../mw-gdrive/gdrive.go <<'EOF'
-          package gdrive
-
-          import (
-              "context"
-              "io"
-          )
-
-          type GDriveConfig struct {
-              ClientID     string
-              ClientSecret string
-              RefreshToken string
-              RootFolderID string
-              RootFolder   string
-              TokenURL     string
-              APIBase      string
-              UploadBase   string
-          }
-
-          type GDriveClient struct{}
-
-          func NewGDriveClient(cfg GDriveConfig) *GDriveClient {
-              return &GDriveClient{}
-          }
-
-          func (c *GDriveClient) Upload(ctx context.Context, name, mimeType string, data []byte) (string, error) {
-              return "", nil
-          }
-
-          func (c *GDriveClient) Download(ctx context.Context, fileID string) (io.ReadCloser, int64, error) {
-              return nil, 0, nil
-          }
-
-          func (c *GDriveClient) Exists(ctx context.Context, fileID string) (bool, error) {
-              return false, nil
-          }
-
-          func (c *GDriveClient) Delete(ctx context.Context, fileID string) error {
-              return nil
-          }
-          EOF
+          set -euo pipefail
+          test "$(git -C mw-gdrive rev-parse HEAD)" = "$MW_GDRIVE_REF"
+          test -z "$(git -C mw-gdrive status --porcelain)"
 
       - name: Install pinned gitleaks CLI
         shell: bash
@@ -200,6 +139,7 @@ jobs:
           install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
 
       - name: Scan full history for secrets
+        working-directory: mw-lab
         shell: bash
         run: |
           set -euo pipefail
@@ -211,10 +151,12 @@ jobs:
             --exit-code 1
 
       - name: govulncheck
+        working-directory: mw-lab
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@latest
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
           "$(go env GOPATH)/bin/govulncheck" ./...
 
       - name: Observability endpoints
+        working-directory: mw-lab
         run: |
           grep -R --include='*.go' -E '/health|/metrics' . || { echo "No /health or /metrics endpoint found"; exit 1; }

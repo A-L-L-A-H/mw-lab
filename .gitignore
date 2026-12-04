@@ -27,3 +27,6 @@ data/
 Thumbs.db
 .idea/
 .vscode/
+.plan/
+test-results/
+*.log

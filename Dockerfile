@@ -1,13 +1,17 @@
-FROM golang:1.24-alpine AS builder
+FROM golang:1.26.11-alpine AS builder
 
-WORKDIR /src
+WORKDIR /src/mw-lab
 
 RUN apk add --no-cache git ca-certificates
 
-COPY go.mod go.sum ./
-RUN go mod download
+# The build context is the parent of mw-lab and mw-gdrive.  The sibling
+# mw-gdrive directory is checked out at a pinned commit in CI/release and is
+# copied here instead of generated or stubbed.
+COPY mw-lab/go.mod mw-lab/go.sum ./
+COPY mw-gdrive /src/mw-gdrive
+COPY mw-lab/ ./
 
-COPY . .
+RUN go mod download
 
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/mw-lab ./cmd/mw-lab
 
@@ -24,5 +28,4 @@ ENV MW_LAB_DATA_DIR=/data
 
 VOLUME ["/data"]
 EXPOSE 8090
-
 ENTRYPOINT ["/app/mw-lab"]

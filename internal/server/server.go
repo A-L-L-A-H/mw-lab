@@ -5,12 +5,14 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"errors"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/A-L-L-A-H/mw-lab/internal/auth"
 	"github.com/A-L-L-A-H/mw-lab/internal/ci"
@@ -40,6 +42,7 @@ type Config struct {
 	CIWebhookSecret string
 	CINtfyTopicURL  string
 	PlanRoot        string
+	WorkspaceAPIURL string
 }
 
 type Server struct {
@@ -76,6 +79,10 @@ func New(cfg Config, dbStore *store.Store, gitManager *githttp.Manager, dispatch
 	if strings.TrimSpace(cfg.Version) == "" {
 		cfg.Version = "0.1.0"
 	}
+
+	// Validate and sanitize WorkspaceAPIURL
+	cfg.WorkspaceAPIURL = sanitizeWorkspaceAPIURL(cfg.WorkspaceAPIURL)
+
 	echoApp := echo.New()
 	echoApp.HideBanner = true
 	echoApp.HidePort = true
@@ -204,7 +211,15 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) registerRoutes() {
 	s.echoApp.GET("/", func(c echo.Context) error {
-		return c.HTML(http.StatusOK, embeddedDashboardHTML)
+		// Inject the opt-in Workspace origin and render the tab server-side.
+		html := strings.ReplaceAll(embeddedDashboardHTML, "__MW_WORKSPACE_API_URL__", s.cfg.WorkspaceAPIURL)
+		if s.cfg.WorkspaceAPIURL != "" {
+			html = strings.Replace(html, `class="tab-btn hidden" id="tab-workspace"`, `class="tab-btn" id="tab-workspace"`, 1)
+		} else {
+			const hiddenWorkspaceLink = `<a class="tab-btn hidden" id="tab-workspace" href="/workspace" target="_blank" rel="noopener noreferrer">Workspace</a>`
+			html = strings.Replace(html, hiddenWorkspaceLink, `<span class="tab-btn hidden" id="tab-workspace" aria-hidden="true">Workspace</span>`, 1)
+		}
+		return c.HTML(http.StatusOK, html)
 	})
 
 	s.echoApp.GET("/health", s.handleHealth)
@@ -1175,6 +1190,124 @@ func validateWebhookTargetURL(rawURL string) error {
 		return errors.New("targetUrl must be a valid http or https URL")
 	}
 	return nil
+}
+
+func sanitizeWorkspaceAPIURL(rawURL string) string {
+	if rawURL == "" {
+		return ""
+	}
+	if strings.TrimSpace(rawURL) != rawURL {
+		return ""
+	}
+	for _, r := range rawURL {
+		if unicode.IsControl(r) || unicode.IsSpace(r) {
+			return ""
+		}
+		switch r {
+		case ';', '&', '|', '$', '<', '>', '^', '`', '\\', '"', '\'', '(', ')', '{', '}', '*', '?', '!', '~', '#', '%', '=', ',', '+', '@':
+			return ""
+		}
+	}
+
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return ""
+	}
+	if parsed.Opaque != "" || parsed.Host == "" || parsed.User != nil {
+		return ""
+	}
+	if parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || parsed.RawFragment != "" {
+		return ""
+	}
+	if escapedPath := parsed.EscapedPath(); escapedPath != "" && escapedPath != "/" {
+		return ""
+	}
+
+	hostField := parsed.Host
+	hostname := parsed.Hostname()
+	if hostname == "" || strings.Contains(hostname, "%") || strings.Contains(hostField, "@") {
+		return ""
+	}
+
+	bracketedHost := strings.HasPrefix(hostField, "[")
+	if bracketedHost {
+		closeBracket := strings.LastIndex(hostField, "]")
+		if closeBracket < 0 {
+			return ""
+		}
+		suffix := hostField[closeBracket+1:]
+		if suffix != "" {
+			if !strings.HasPrefix(suffix, ":") || suffix == ":" {
+				return ""
+			}
+		}
+	} else if strings.Contains(hostname, ":") {
+		return ""
+	}
+	if strings.HasSuffix(hostField, ":") {
+		return ""
+	}
+
+	port := parsed.Port()
+	if port != "" {
+		portNumber, err := strconv.Atoi(port)
+		if err != nil || portNumber < 1 || portNumber > 65535 {
+			return ""
+		}
+		port = strconv.Itoa(portNumber)
+	} else if !bracketedHost && strings.Contains(hostField, ":") {
+		return ""
+	}
+
+	var canonicalHost string
+	if ip := net.ParseIP(hostname); ip != nil {
+		if strings.Contains(hostname, ":") {
+			if !bracketedHost {
+				return ""
+			}
+			if ip.To4() != nil {
+				canonicalHost = "[::ffff:" + ip.To4().String() + "]"
+			} else {
+				canonicalHost = "[" + ip.String() + "]"
+			}
+		} else {
+			if bracketedHost {
+				return ""
+			}
+			canonicalHost = ip.String()
+		}
+	} else {
+		if bracketedHost {
+			return ""
+		}
+		asciiHost := strings.ToLower(strings.TrimSuffix(hostname, "."))
+		if asciiHost == "" || len(asciiHost) > 253 {
+			return ""
+		}
+		for _, r := range asciiHost {
+			if r > unicode.MaxASCII || (r != '-' && r != '.' && (r < 'a' || r > 'z') && (r < '0' || r > '9')) {
+				return ""
+			}
+		}
+		for _, label := range strings.Split(asciiHost, ".") {
+			if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+				return ""
+			}
+		}
+		if strings.Trim(asciiHost, "0123456789.") == "" {
+			return ""
+		}
+		canonicalHost = asciiHost
+	}
+
+	if port != "" {
+		canonicalHost += ":" + port
+	}
+	return scheme + "://" + canonicalHost
 }
 
 func toWebhookView(record store.WebhookRecord) webhookView {

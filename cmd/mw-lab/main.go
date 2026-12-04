@@ -40,6 +40,7 @@ func main() {
 	echoProject := envOrDefault("MW_ECHO_PROJECT", "mw-lab")
 	allowFileMirror := envBool("MW_LAB_ALLOW_FILE_MIRROR", false)
 	planRoot := envOrDefault("MW_LAB_PLAN_DIR", "../.plan")
+	workspaceAPIURL := os.Getenv("MW_WORKSPACE_API_URL")
 
 	// Google Drive backend config
 	gdriveClientID := strings.TrimSpace(os.Getenv("MW_LAB_GDRIVE_CLIENT_ID"))
@@ -103,14 +104,15 @@ func main() {
 	}
 
 	labServer := server.New(server.Config{
-		Addr:        addr,
-		AuthToken:   authToken,
-		RIDJWKSURL:  ridJWKSURL,
-		RIDIssuer:   ridIssuer,
-		RIDAudience: ridAudience,
-		Version:     appVersion,
-		MissionURL:  missionURL,
-		PlanRoot:    planRoot,
+		Addr:            addr,
+		AuthToken:       authToken,
+		RIDJWKSURL:      ridJWKSURL,
+		RIDIssuer:       ridIssuer,
+		RIDAudience:     ridAudience,
+		Version:         appVersion,
+		MissionURL:      missionURL,
+		PlanRoot:        planRoot,
+		WorkspaceAPIURL: workspaceAPIURL,
 	}, labStore, gitManager, dispatcher, lfsService)
 
 	httpServer := &http.Server{

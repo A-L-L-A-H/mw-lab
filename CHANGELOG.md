@@ -1,12 +1,5 @@
 # Changelog
 
-## [1.0.1](https://github.com/A-L-L-A-H/mw-lab/compare/v1.0.0...v1.0.1) (2026-12-04)
-
-
-### Bug Fixes
-
-* **release:** use valid pinned container actions ([#20](https://github.com/A-L-L-A-H/mw-lab/issues/20)) ([2efd721](https://github.com/A-L-L-A-H/mw-lab/commit/2efd721158e653b62e1f2e52f1b14340a77d9871))
-
 ## 1.0.0 (2026-12-04)
 
 

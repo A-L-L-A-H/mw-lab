@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2](https://github.com/A-L-L-A-H/mw-lab/compare/v1.0.1...v1.0.2) (2026-12-05)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump the actions-major group across 1 directory with 4 updates ([#14](https://github.com/A-L-L-A-H/mw-lab/issues/14)) ([87816e4](https://github.com/A-L-L-A-H/mw-lab/commit/87816e471037481fd1ee5ac244f92a1e6734948a))
+* **release:** sync release-please manifest to v1.0.1 ([#23](https://github.com/A-L-L-A-H/mw-lab/issues/23)) ([fbc0c41](https://github.com/A-L-L-A-H/mw-lab/commit/fbc0c414a19ff3175bccfd4ddb6bd86cb8761e06))
+
 ## 1.0.0 (2026-12-04)
 
 

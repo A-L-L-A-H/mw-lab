@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.1](https://github.com/A-L-L-A-H/mw-lab/compare/v1.0.0...v1.0.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **release:** use valid pinned container actions ([#20](https://github.com/A-L-L-A-H/mw-lab/issues/20)) ([2efd721](https://github.com/A-L-L-A-H/mw-lab/commit/2efd721158e653b62e1f2e52f1b14340a77d9871))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump the actions-major group across 1 directory with 4 updates ([#14](https://github.com/A-L-L-A-H/mw-lab/issues/14)) ([87816e4](https://github.com/A-L-L-A-H/mw-lab/commit/87816e471037481fd1ee5ac244f92a1e6734948a))
+* **main:** release 1.0.1 ([#21](https://github.com/A-L-L-A-H/mw-lab/issues/21)) ([dc2b50f](https://github.com/A-L-L-A-H/mw-lab/commit/dc2b50f01c564228ce3a4d8ad365ece8e81402a7))
+
 ## 1.0.0 (2026-12-04)
 
 
